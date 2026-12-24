@@ -67,8 +67,6 @@ struct TaskListView: View {
                                 .listRowInsets(EdgeInsets(top: 0, leading: 10, bottom: 0, trailing: 10))
                                 .swipeActions(edge: .trailing) {
                                     Button(role: .destructive) { store.delete(t.id) } label: { Label("Poista", systemImage: "trash") }
-                                    Button { store.selectedTaskID = t.id } label: { Label("Tiedot", systemImage: "info.circle") }
-                                        .tint(Retro.listColors[5])
                                 }
                                 .swipeActions(edge: .leading) {
                                     Button { store.toggleComplete(t.id) } label: {
@@ -216,21 +214,25 @@ struct TaskRow: View {
                             .font(Retro.title(13))
                             .foregroundStyle(Retro.alarm)
                     }
+                    #if os(macOS)
                     TextField("Nimetön", text: $title)
                         .textFieldStyle(.plain)
-                        .submitLabel(.done)
                         .font(Retro.body(13))
                         .strikethrough(task.isCompleted)
                         .foregroundStyle(task.isCompleted ? Retro.faded : Retro.ink)
                         .focused($titleFocused)
                         .onSubmit { commitTitle() }
                         .onChange(of: titleFocused) { _, f in
-                            #if os(macOS)
                             if f { store.selectedTaskID = task.id } else { commitTitle() }
-                            #else
-                            if !f { commitTitle() }
-                            #endif
                         }
+                    #else
+                    // iOS: nimi muokataan tiedoissa; rivin napautus avaa ne.
+                    Text(task.title.isEmpty ? "Nimetön" : task.title)
+                        .font(Retro.body(13))
+                        .strikethrough(task.isCompleted)
+                        .foregroundStyle(task.isCompleted || task.title.isEmpty ? Retro.faded : Retro.ink)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    #endif
                 }
 
                 if !task.notes.isEmpty {
@@ -293,11 +295,10 @@ struct TaskRow: View {
             if !selected { Rectangle().fill(Retro.line).frame(height: 1).padding(.leading, 35) }
         }
         .contentShape(Rectangle())
-        #if os(macOS)
         .onTapGesture { store.selectedTaskID = task.id }
-        #endif
         .onAppear { title = task.title }
         .onChange(of: task.title) { _, v in if !titleFocused { title = v } }
+        #if os(macOS)
         .onChange(of: store.focusNewTaskID) { _, id in
             if id == task.id { titleFocused = true; store.focusNewTaskID = nil }
         }
@@ -306,6 +307,7 @@ struct TaskRow: View {
                 DispatchQueue.main.async { titleFocused = true; store.focusNewTaskID = nil }
             }
         }
+        #endif
         .contextMenu { TaskContextMenu(task: task) }
     }
 

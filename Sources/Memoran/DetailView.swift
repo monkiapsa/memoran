@@ -5,6 +5,7 @@ struct DetailView: View {
     let taskID: UUID
     @State private var newSubtask = ""
     @State private var tagText = ""
+    @FocusState private var titleFocused: Bool
 
     private var task: Binding<TaskItem> {
         Binding(
@@ -51,6 +52,7 @@ struct DetailView: View {
                             .textFieldStyle(.plain)
                             .font(Retro.title(17))
                             .foregroundStyle(Retro.ink)
+                            .focused($titleFocused)
                     }
                     TextField("Muistiinpanot", text: task.notes, axis: .vertical)
                         .lineLimit(2...10)
@@ -78,7 +80,16 @@ struct DetailView: View {
         }
         .background(Retro.paper)
         .tint(Retro.ink)
-        .onAppear { tagText = t.tags.joined(separator: ", ") }
+        .onAppear {
+            tagText = t.tags.joined(separator: ", ")
+            #if os(iOS)
+            // Uusi muistutus (Uusi-nappi): kursori suoraan nimeen.
+            if store.focusNewTaskID == taskID {
+                store.focusNewTaskID = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { titleFocused = true }
+            }
+            #endif
+        }
         .onChange(of: taskID) { _, _ in
             tagText = (store.task(taskID)?.tags ?? []).joined(separator: ", ")
             newSubtask = ""

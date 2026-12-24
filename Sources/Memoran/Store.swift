@@ -194,9 +194,7 @@ final class Store: ObservableObject {
 
     func newTaskAndEdit() {
         let t = addTask()
-        #if os(macOS)
         selectedTaskID = t.id
-        #endif
         focusNewTaskID = t.id
     }
 

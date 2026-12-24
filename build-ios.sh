@@ -20,5 +20,10 @@ xcodebuild -project MemoraniOS.xcodeproj -scheme Memoran -configuration Release 
 APP=build/ios/Build/Products/Release-iphoneos/Memoran.app
 xcrun devicectl device install app --device "$DEVICE" "$APP" >/dev/null
 echo "Asennettu. Käynnistetään…"
-xcrun devicectl device process launch --device "$DEVICE" fi.retromuistio.app >/dev/null \
-  || echo "Käynnistys estettiin – hyväksy kehittäjä: Asetukset → Yleiset → VPN ja laitehallinta."
+if ! OUT=$(xcrun devicectl device process launch --device "$DEVICE" fi.retromuistio.app 2>&1); then
+  if [[ "$OUT" == *Locked* ]]; then
+    echo "Laite on lukittu – avaa lukitus ja käynnistä Memoran kuvakkeesta."
+  else
+    echo "Käynnistys estettiin – hyväksy kehittäjä: Asetukset → Yleiset → VPN ja laitehallinta."
+  fi
+fi
