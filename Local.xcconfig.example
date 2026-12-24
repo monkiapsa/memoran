@@ -1,0 +1,3 @@
+// Kopioi tämä tiedostoksi Local.xcconfig ja lisää oma Apple-kehittäjätiimisi tunniste.
+// Team ID löytyy Xcodesta: Settings → Accounts → (Apple ID) → Team, tai developer.apple.com → Membership.
+DEVELOPMENT_TEAM = XXXXXXXXXX

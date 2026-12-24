@@ -1,0 +1,24 @@
+#!/bin/zsh
+# Kääntää Muistion iPhonelle/iPadille ja asentaa sen kytkettyyn laitteeseen.
+#   ./build-ios.sh            → ensimmäinen kaapelilla/Wi-Fillä kytketty laite
+#   ./build-ios.sh <UDID>     → tietty laite (xcrun devicectl list devices)
+set -e
+cd "$(dirname "$0")"
+if [[ ! -f Local.xcconfig ]]; then
+  echo "Local.xcconfig puuttuu. Kopioi Local.xcconfig.example → Local.xcconfig ja lisää oma Team ID." >&2
+  exit 1
+fi
+xcodegen generate --quiet
+DEVICE=${1:-$(xcrun devicectl list devices 2>/dev/null | grep -E ' connected .*(iPhone|iPad)' | grep -oE '[0-9A-F]{8}-[0-9A-F]{16}|[0-9A-F]{8}(-[0-9A-F]{4}){3}-[0-9A-F]{12}' | head -1)}
+if [[ -z "$DEVICE" ]]; then
+  echo "Ei kytkettyä iPhonea/iPadia. Kytke laite ja avaa sen lukitus." >&2
+  exit 1
+fi
+echo "Laite: $DEVICE"
+xcodebuild -project MuistioiOS.xcodeproj -scheme Muistio -configuration Release \
+  -destination "id=$DEVICE" -derivedDataPath build/ios -allowProvisioningUpdates -quiet build
+APP=build/ios/Build/Products/Release-iphoneos/Muistio.app
+xcrun devicectl device install app --device "$DEVICE" "$APP" >/dev/null
+echo "Asennettu. Käynnistetään…"
+xcrun devicectl device process launch --device "$DEVICE" fi.retromuistio.app >/dev/null \
+  || echo "Käynnistys estettiin – hyväksy kehittäjä: Asetukset → Yleiset → VPN ja laitehallinta."

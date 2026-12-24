@@ -1,0 +1,14 @@
+# Käännöstulokset (sisältävät allekirjoitusvarmenteen tiedot)
+.build/
+build/
+
+# Generoidaan project.yml:stä (xcodegen generate)
+MuistioiOS.xcodeproj/
+Resources/iOS-Info.plist
+
+# Paikalliset asetukset
+Local.xcconfig
+xcuserdata/
+*.xcuserstate
+.swiftpm/
+.DS_Store
