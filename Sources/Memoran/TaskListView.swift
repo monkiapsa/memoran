@@ -236,13 +236,13 @@ struct TaskRow: View {
                 }
 
                 if !task.notes.isEmpty {
-                    Text(task.notes)
+                    Text(Fmt.linked(task.notes))
                         .font(Retro.body(11))
                         .foregroundStyle(Retro.faded)
                         .lineLimit(2)
                 }
-                if let u = URL(string: task.url), !task.url.isEmpty, u.scheme != nil {
-                    Link(task.url, destination: u)
+                if let u = task.link {
+                    Link(task.url.trimmingCharacters(in: .whitespaces), destination: u)
                         .font(Retro.mono(10))
                         .lineLimit(1)
                 }

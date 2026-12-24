@@ -57,8 +57,23 @@ struct DetailView: View {
                     TextField("Muistiinpanot", text: task.notes, axis: .vertical)
                         .lineLimit(2...10)
                         .retroField()
-                    TextField("URL", text: task.url)
-                        .retroField()
+                    HStack(spacing: 6) {
+                        TextField("URL, esim. www.yle.fi", text: task.url)
+                            .retroField()
+                            #if os(iOS)
+                            .keyboardType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            #endif
+                        if let u = t.link {
+                            Link(destination: u) {
+                                Image(systemName: "arrow.up.right.square")
+                                    .font(.system(size: 16 * Retro.scale))
+                                    .foregroundStyle(Retro.listColors[0])
+                            }
+                            .help("Avaa linkki")
+                        }
+                    }
 
                     timeGroup(t)
                     calendarGroup(t)

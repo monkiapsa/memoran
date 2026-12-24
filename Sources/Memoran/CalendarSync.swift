@@ -123,13 +123,13 @@ final class CalendarSync: ObservableObject {
             guard let cal = targetCalendar() else { lastError = "Kalenteria ei löytynyt"; return nil }
             ev.calendar = cal
         }
-        ev.title = (t.isCompleted ? "✓ " : "") + (t.title.isEmpty ? "Nimetön muistutus" : t.title)
+        ev.title = (t.isCompleted ? "✅ " : "") + (t.title.isEmpty ? "Nimetön muistutus" : t.title)
         var notes = t.notes
         if !t.subtasks.isEmpty {
             notes += (notes.isEmpty ? "" : "\n\n") + t.subtasks.map { ($0.done ? "☑ " : "☐ ") + $0.title }.joined(separator: "\n")
         }
         ev.notes = notes.isEmpty ? nil : notes
-        ev.url = URL(string: t.url.trimmingCharacters(in: .whitespaces)).flatMap { $0.scheme == nil ? nil : $0 }
+        ev.url = t.link
 
         let cal = Calendar.current
         if t.hasTime {

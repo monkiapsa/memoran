@@ -52,6 +52,22 @@ final class Store: ObservableObject {
             save()
         }
         notifier.requestAuth()
+        upgradeCalendarEventsIfNeeded()
+    }
+
+    /// Kalenterimerkintöjen muoto muuttui (URL ilman https://, ✅ valmiisiin):
+    /// päivitetään olemassa olevat tapahtumat kerran.
+    private static let calendarFormatVersion = 2
+    private func upgradeCalendarEventsIfNeeded() {
+        let key = "calendarFormatVersion"
+        guard UserDefaults.standard.integer(forKey: key) < Self.calendarFormatVersion else { return }
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.calendar.refreshStatus()
+            guard self.calendar.hasAccess else { return }   // yritetään uudelleen seuraavalla käynnistyksellä
+            self.resyncAll()
+            UserDefaults.standard.set(Self.calendarFormatVersion, forKey: key)
+        }
     }
 
     // MARK: - Tallennus

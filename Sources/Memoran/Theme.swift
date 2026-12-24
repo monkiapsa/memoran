@@ -199,6 +199,18 @@ struct TaskCheckbox: View {
 enum Fmt {
     static let fi = Locale(identifier: "fi_FI")
 
+    /// Teksti, jonka verkko-osoitteet ovat klikattavia linkkejä.
+    static func linked(_ text: String) -> AttributedString {
+        var a = AttributedString(text)
+        guard let det = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return a }
+        for m in det.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+            guard let url = m.url, let r = Range(m.range, in: text), let ar = Range(r, in: a) else { continue }
+            a[ar].link = url
+            a[ar].underlineStyle = .single
+        }
+        return a
+    }
+
     static func time(_ d: Date) -> String {
         let f = DateFormatter(); f.locale = fi; f.dateFormat = "H.mm"; return f.string(from: d)
     }

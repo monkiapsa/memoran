@@ -41,7 +41,7 @@ struct SettingsView: View {
                     .labelsHidden()
                     .frame(width: 120)
                 }
-                Toggle("Poista valmiit merkinnät kalenterista (muuten ne saavat ✓-merkin)", isOn: $cal.removeCompletedFromCalendar)
+                Toggle("Poista valmiit merkinnät kalenterista (muuten otsikon alkuun tulee ✅)", isOn: $cal.removeCompletedFromCalendar)
                     .toggleStyle(RetroCheckStyle())
                 Toggle("Lisää hälytykset myös kalenteritapahtumiin (näkyvät iPhonessa)", isOn: $cal.addEventAlarms)
                     .toggleStyle(RetroCheckStyle())

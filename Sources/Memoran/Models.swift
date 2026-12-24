@@ -149,6 +149,20 @@ struct TaskItem: Identifiable, Codable, Hashable {
         sortKey = try c.decodeIfPresent(Double.self, forKey: .sortKey) ?? 0
     }
 
+    /// Käyttäjän kirjoittama osoite avattavana linkkinä. "www.yle.fi" ja "yle.fi" → https://…
+    var link: URL? {
+        var s = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !s.isEmpty, !s.contains(" ") else { return nil }
+        let hasScheme = s.range(of: "^([a-zA-Z][a-zA-Z0-9+.-]*://|(mailto|tel|sms|facetime|maps):)",
+                                options: [.regularExpression, .caseInsensitive]) != nil
+        if !hasScheme { s = "https://" + s }
+        guard let u = URL(string: s), let scheme = u.scheme?.lowercased() else { return nil }
+        if scheme == "http" || scheme == "https" {
+            guard let host = u.host, host.contains(".") || host == "localhost" else { return nil }
+        }
+        return u
+    }
+
     var isOverdue: Bool {
         guard !isCompleted, let s = start else { return false }
         if hasTime { return (end ?? s) < Date() }
