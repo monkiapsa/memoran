@@ -3,10 +3,10 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleDevelopmentRegion</key><string>fi</string>
-    <key>CFBundleExecutable</key><string>Muistio</string>
+    <key>CFBundleExecutable</key><string>Memoran</string>
     <key>CFBundleIdentifier</key><string>local.muistio.app</string>
-    <key>CFBundleName</key><string>Muistio</string>
-    <key>CFBundleDisplayName</key><string>Muistio</string>
+    <key>CFBundleName</key><string>Memoran</string>
+    <key>CFBundleDisplayName</key><string>Memoran</string>
     <key>CFBundleIconFile</key><string>AppIcon</string>
     <key>CFBundlePackageType</key><string>APPL</string>
     <key>CFBundleShortVersionString</key><string>1.0</string>
@@ -15,7 +15,7 @@
     <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
     <key>NSHighResolutionCapable</key><true/>
     <key>NSPrincipalClass</key><string>NSApplication</string>
-    <key>NSCalendarsFullAccessUsageDescription</key><string>Muistio vie aikataulutetut muistutukset Kalenteriin ja päivittää ne, jos siirrät niitä siellä.</string>
-    <key>NSCalendarsUsageDescription</key><string>Muistio vie aikataulutetut muistutukset Kalenteriin.</string>
+    <key>NSCalendarsFullAccessUsageDescription</key><string>Memoran vie aikataulutetut muistutukset Kalenteriin ja päivittää ne, jos siirrät niitä siellä.</string>
+    <key>NSCalendarsUsageDescription</key><string>Memoran vie aikataulutetut muistutukset Kalenteriin.</string>
 </dict>
 </plist>

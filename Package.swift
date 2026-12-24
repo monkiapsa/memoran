@@ -2,9 +2,9 @@
 import PackageDescription
 
 let package = Package(
-    name: "Muistio",
+    name: "Memoran",
     platforms: [.macOS(.v14)],
     targets: [
-        .executableTarget(name: "Muistio", path: "Sources/Muistio")
+        .executableTarget(name: "Memoran", path: "Sources/Memoran")
     ]
 )

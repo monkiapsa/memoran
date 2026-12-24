@@ -26,7 +26,9 @@ final class CalendarSync: ObservableObject {
     }
     @Published var lastError: String?
 
-    static let calendarName = "Muistio"
+    static let calendarName = "Memoran"
+    /// Sovelluksen vanha nimi; tämän niminen oma kalenteri nimetään uudelleen.
+    static let legacyCalendarName = "Muistio"
 
     init() {
         calendarID = UserDefaults.standard.string(forKey: "calendarID")
@@ -65,13 +67,23 @@ final class CalendarSync: ObservableObject {
 
     func targetCalendar() -> EKCalendar? {
         if let id = calendarID, let c = ek.calendar(withIdentifier: id), c.allowsContentModifications {
+            if c.title == Self.legacyCalendarName {
+                c.title = Self.calendarName
+                try? ek.saveCalendar(c, commit: true)
+            }
             return c
         }
         if let c = ek.calendars(for: .event).first(where: { $0.title == Self.calendarName && $0.allowsContentModifications }) {
             calendarID = c.calendarIdentifier
             return c
         }
-        // Luodaan oma "Muistio"-kalenteri samaan lähteeseen (esim. iCloud) kuin oletuskalenteri.
+        if let c = ek.calendars(for: .event).first(where: { $0.title == Self.legacyCalendarName && $0.allowsContentModifications }) {
+            c.title = Self.calendarName
+            try? ek.saveCalendar(c, commit: true)
+            calendarID = c.calendarIdentifier
+            return c
+        }
+        // Luodaan oma "Memoran"-kalenteri samaan lähteeseen (esim. iCloud) kuin oletuskalenteri.
         let c = EKCalendar(for: .event, eventStore: ek)
         c.title = Self.calendarName
         c.cgColor = CGColor(red: 0.93, green: 0.55, blue: 0.10, alpha: 1)

@@ -3,7 +3,7 @@
 build/
 
 # Generoidaan project.yml:stä (xcodegen generate)
-MuistioiOS.xcodeproj/
+MemoraniOS.xcodeproj/
 Resources/iOS-Info.plist
 
 # Paikalliset asetukset

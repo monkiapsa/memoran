@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Kääntää Muistion iPhonelle/iPadille ja asentaa sen kytkettyyn laitteeseen.
+# Kääntää Memoranin iPhonelle/iPadille ja asentaa sen kytkettyyn laitteeseen.
 #   ./build-ios.sh            → ensimmäinen kaapelilla/Wi-Fillä kytketty laite
 #   ./build-ios.sh <UDID>     → tietty laite (xcrun devicectl list devices)
 set -e
@@ -15,9 +15,9 @@ if [[ -z "$DEVICE" ]]; then
   exit 1
 fi
 echo "Laite: $DEVICE"
-xcodebuild -project MuistioiOS.xcodeproj -scheme Muistio -configuration Release \
+xcodebuild -project MemoraniOS.xcodeproj -scheme Memoran -configuration Release \
   -destination "id=$DEVICE" -derivedDataPath build/ios -allowProvisioningUpdates -quiet build
-APP=build/ios/Build/Products/Release-iphoneos/Muistio.app
+APP=build/ios/Build/Products/Release-iphoneos/Memoran.app
 xcrun devicectl device install app --device "$DEVICE" "$APP" >/dev/null
 echo "Asennettu. Käynnistetään…"
 xcrun devicectl device process launch --device "$DEVICE" fi.retromuistio.app >/dev/null \

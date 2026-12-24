@@ -22,10 +22,17 @@ final class Store: ObservableObject {
     private var syncWork: [UUID: DispatchWorkItem] = [:]
 
     private let fileURL: URL = {
-        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Muistio", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        return dir.appendingPathComponent("muistio.json")
+        let fm = FileManager.default
+        let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        let dir = support.appendingPathComponent("Memoran", isDirectory: true)
+        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        let url = dir.appendingPathComponent("memoran.json")
+        // Siirto vanhasta nimestä (Muistio) – tehdään kerran.
+        let legacy = support.appendingPathComponent("Muistio/muistio.json")
+        if !fm.fileExists(atPath: url.path), fm.fileExists(atPath: legacy.path) {
+            try? fm.copyItem(at: legacy, to: url)
+        }
+        return url
     }()
 
     init() {

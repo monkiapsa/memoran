@@ -24,7 +24,7 @@ struct SettingsView: View {
                     }
                 } else {
                     HStack {
-                        Text("Muistiolla ei ole vielä pääsyä Kalenteriin.").font(Retro.body(12))
+                        Text("Memoranilla ei ole vielä pääsyä Kalenteriin.").font(Retro.body(12))
                         Button("Salli pääsy…") {
                             Task {
                                 if await cal.requestAccess() == false { cal.openPrivacySettings() }
@@ -49,7 +49,7 @@ struct SettingsView: View {
                     .buttonStyle(RetroButtonStyle())
                     .disabled(!cal.hasAccess)
             }
-            Text("Siirrot Kalenterissa päivittyvät takaisin muistutuksiin, kun palaat Muistioon. Tapahtumat näkyvät kaikilla laitteilla, jos kohdekalenteri on iCloudissa.")
+            Text("Siirrot Kalenterissa päivittyvät takaisin muistutuksiin, kun palaat Memoraniin. Tapahtumat näkyvät kaikilla laitteilla, jos kohdekalenteri on iCloudissa.")
                 .font(Retro.body(10))
                 .foregroundStyle(Retro.faded)
         }

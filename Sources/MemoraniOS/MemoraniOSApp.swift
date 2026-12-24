@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 @main
-struct MuistioiOSApp: App {
+struct MemoranIOSApp: App {
     @StateObject private var store = Store()
     @Environment(\.scenePhase) private var phase
 
@@ -74,7 +74,7 @@ struct IOSRootView: View {
         NavigationSplitView(preferredCompactColumn: $store.compactColumn) {
             SidebarView()
                 .background(Retro.panel.ignoresSafeArea())
-                .navigationTitle("Muistio")
+                .navigationTitle("Memoran")
                 .toolbar {
                     ToolbarItem(placement: .topBarTrailing) {
                         Button { showSettings = true } label: { Image(systemName: "gearshape") }

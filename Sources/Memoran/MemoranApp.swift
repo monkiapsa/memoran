@@ -3,7 +3,7 @@ import SwiftUI
 import AppKit
 
 @main
-struct MuistioApp: App {
+struct MemoranApp: App {
     @StateObject private var store = Store()
 
     init() {
@@ -11,7 +11,7 @@ struct MuistioApp: App {
     }
 
     var body: some Scene {
-        WindowGroup("Muistio", id: "main") {
+        WindowGroup("Memoran", id: "main") {
             RootView()
                 .environmentObject(store)
                 .frame(minWidth: 820, minHeight: 540)
@@ -91,7 +91,7 @@ struct RootView: View {
         HStack(spacing: 10) {
             Color.clear.frame(width: 64)
             Pinstripes().frame(height: 13)
-            Text("Muistio")
+            Text("Memoran")
                 .font(Retro.title(13))
                 .foregroundStyle(Retro.ink)
                 .padding(.horizontal, 6)
