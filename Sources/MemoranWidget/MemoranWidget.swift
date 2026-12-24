@@ -156,24 +156,40 @@ struct MemoranWidgetView: View {
 }
 
 struct SectionView: View {
+    @Environment(\.widgetRenderingMode) private var renderingMode
     let section: WidgetSection
     let rows: Int
     let colors: [UUID: Color]
 
+    /// Listan kuvake. Täysväritilassa kuten sovelluksessa (valkoinen kuvake värillisessä pallossa);
+    /// sävytetyssä / läpinäkyvässä kotinäytössä pelkkä kuvake, ettei se sulaudu yksiväriseen palloon.
+    @ViewBuilder
+    private var listIcon: some View {
+        if renderingMode == .fullColor {
+            ZStack {
+                Circle().fill(section.color)
+                Image(systemName: section.symbol)
+                    .font(.system(size: 10, weight: .bold))
+                    .foregroundStyle(.white)
+            }
+            .frame(width: 21, height: 21)
+        } else {
+            Image(systemName: section.symbol)
+                .font(.system(size: 14, weight: .bold))
+                .frame(width: 21, height: 21)
+                .widgetAccentable()
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
-                ZStack {
-                    Circle().fill(section.color)
-                    Image(systemName: section.symbol)
-                        .font(.system(size: 9, weight: .bold))
-                        .foregroundStyle(.white)
-                }
-                .frame(width: 20, height: 20)
+                listIcon
                 Text(section.title)
                     .font(.system(size: 13, weight: .bold, design: .rounded))
                     .foregroundStyle(section.color)
                     .lineLimit(1)
+                    .widgetAccentable()
                 Spacer(minLength: 2)
                 Text("\(section.count)")
                     .font(.system(size: 17, weight: .bold, design: .rounded))
