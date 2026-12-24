@@ -30,13 +30,13 @@ struct DetailView: View {
                 Pinstripes().frame(height: 11)
                 Text("Tiedot").font(Retro.title(12)).foregroundStyle(Retro.ink)
                 Pinstripes().frame(height: 11)
-                Button { store.selectedTaskID = nil } label: {
-                    Image(systemName: "xmark").font(.system(size: 9 * Retro.scale, weight: .black))
-                        .frame(width: 18 * Retro.scale, height: 18 * Retro.scale)
-                        .background(Circle().fill(Retro.panelDark))
+                // Muutokset tallentuvat heti, joten "Valmis" (ei ✕, joka voisi tarkoittaa "hylkää").
+                Button("Valmis") {
+                    commitTags()
+                    store.selectedTaskID = nil
                 }
-                .buttonStyle(.plain)
-                .help("Sulje")
+                .buttonStyle(RetroButtonStyle())
+                .help("Valmis – muutokset on jo tallennettu")
             }
             .padding(.horizontal, 10)
             .frame(height: 30 * Retro.scale)
@@ -80,6 +80,7 @@ struct DetailView: View {
         }
         .background(Retro.paper)
         .tint(Retro.ink)
+        .onDisappear { commitTags() }   // esim. iPhonen alalehti suljettu pyyhkäisemällä
         .onAppear {
             tagText = t.tags.joined(separator: ", ")
             #if os(iOS)
