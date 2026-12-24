@@ -23,6 +23,9 @@ iOS-käynnistys ja kuvake ovat kansiossa `Sources/MemoraniOS`.
 - Pyyhkäisyt: oikealle = valmis / liputa, vasemmalle = poista / tiedot. Pitkä painallus = valikko.
 - Ensimmäisellä kerralla: Asetukset → Yleiset → VPN ja laitehallinta → luota kehittäjään.
 - Ilmaisella Apple ID -kehittäjätilillä asennus vanhenee 7 päivässä → aja `./build-ios.sh` uudelleen.
+- **Widget** (pieni / keskikokoinen / iso): valittu lista, isommissa lisäksi Tänään. Ympyrän napautus merkitsee
+  valmiiksi, muu napautus avaa listan. Lista valitaan painamalla widgettiä pitkään → Muokkaa widgettiä.
+  Widget lukee saman datan App Group -kansiosta (`group.fi.retromuistio.app`).
 - Muistutukset tallentuvat laitekohtaisesti. Kalenteriin viedyt merkinnät näkyvät kaikilla laitteilla iCloudin kautta.
 
 ## Ominaisuudet

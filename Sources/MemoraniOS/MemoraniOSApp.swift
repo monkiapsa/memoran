@@ -30,7 +30,17 @@ struct MemoranIOSApp: App {
                 .environmentObject(store.calendar)
                 .preferredColorScheme(.dark)
                 .onChange(of: phase) { _, p in
-                    if p == .active { store.pullFromCalendar() }
+                    if p == .active {
+                        store.reloadFromDisk()      // widgetissä ruksitut
+                        store.pullFromCalendar()
+                    }
+                }
+                .onOpenURL { url in
+                    // Widgetin napautus: memoran://open?list=…
+                    if let item = SidebarItem(deepLink: url) {
+                        store.selectedTaskID = nil
+                        store.select(item)
+                    }
                 }
         }
         .commands {

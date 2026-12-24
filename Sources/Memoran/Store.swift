@@ -1,5 +1,8 @@
 import Foundation
 import SwiftUI
+#if os(iOS)
+import WidgetKit
+#endif
 
 @MainActor
 final class Store: ObservableObject {
@@ -21,21 +24,8 @@ final class Store: ObservableObject {
     private var saveWork: DispatchWorkItem?
     private var syncWork: [UUID: DispatchWorkItem] = [:]
 
-    private let fileURL: URL = {
-        let fm = FileManager.default
-        let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-        let dir = support.appendingPathComponent("Memoran", isDirectory: true)
-        try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
-        let url = dir.appendingPathComponent("memoran.json")
-        // Siirto vanhasta nimestä (Muistio) – tehdään kerran.
-        let legacy = support.appendingPathComponent("Muistio/muistio.json")
-        if !fm.fileExists(atPath: url.path), fm.fileExists(atPath: legacy.path) {
-            try? fm.copyItem(at: legacy, to: url)
-        }
-        return url
-    }()
-
     init() {
+        SharedStorage.migrateIfNeeded()
         load()
         if lists.isEmpty {
             let main = TaskList(name: "Muistutukset", colorIndex: 0, symbol: "list.bullet")
@@ -73,26 +63,35 @@ final class Store: ObservableObject {
     // MARK: - Tallennus
 
     private func load() {
-        guard let data = try? Data(contentsOf: fileURL) else { return }
-        let dec = JSONDecoder()
-        dec.dateDecodingStrategy = .iso8601
-        if let d = try? dec.decode(AppData.self, from: data) {
+        if let d = SharedStorage.load() {
             lists = d.lists
             tasks = d.tasks
+        }
+    }
+
+    /// Lukee tiedoston uudelleen (esim. widgetissä ruksitut) ja hoitaa muuttuneiden
+    /// muistutusten ilmoitukset ja kalenterin. Kutsutaan, kun sovellus palaa etualalle.
+    func reloadFromDisk() {
+        // Ei ajeta odottavaa tallennusta uudelleen: se voisi kirjoittaa vanhan tilan widgetin muutosten päälle.
+        guard let d = SharedStorage.load() else { return }
+        let before = Dictionary(tasks.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        if d.lists != lists { lists = d.lists }
+        guard d.tasks != tasks else { return }
+        tasks = d.tasks
+        for t in d.tasks where before[t.id] != t {
+            notifier.schedule(t)
+            if t.addToCalendar || t.calendarEventID != nil { scheduleSync(t.id, delay: 0.2) }
         }
     }
 
     func save() {
         saveWork?.cancel()
         let snapshot = AppData(lists: lists, tasks: tasks)
-        let url = fileURL
         let work = DispatchWorkItem {
-            let enc = JSONEncoder()
-            enc.dateEncodingStrategy = .iso8601
-            enc.outputFormatting = [.prettyPrinted, .sortedKeys]
-            if let data = try? enc.encode(snapshot) {
-                try? data.write(to: url, options: .atomic)
-            }
+            try? SharedStorage.write(snapshot)
+            #if os(iOS)
+            DispatchQueue.main.async { WidgetCenter.shared.reloadAllTimelines() }
+            #endif
         }
         saveWork = work
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + 0.3, execute: work)
@@ -124,56 +123,9 @@ final class Store: ObservableObject {
         }
     }
 
-    private func isToday(_ t: TaskItem) -> Bool {
-        guard let s = t.start else { return false }
-        let endOfToday = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: Date()))!
-        return s < endOfToday
-    }
-
     func items(for item: SidebarItem, includeCompleted: Bool? = nil, applySearch: Bool = true) -> [TaskItem] {
-        let withDone = includeCompleted ?? showCompleted
-        var r: [TaskItem]
-        switch item {
-        case .smart(.today): r = tasks.filter { isToday($0) && (!$0.isCompleted || (withDone && Calendar.current.isDateInToday($0.completedAt ?? .distantPast))) }
-        case .smart(.scheduled): r = tasks.filter { $0.start != nil && (withDone || !$0.isCompleted) }
-        case .smart(.all): r = tasks.filter { withDone || !$0.isCompleted }
-        case .smart(.flagged): r = tasks.filter { $0.flagged && (withDone || !$0.isCompleted) }
-        case .smart(.completed): r = tasks.filter { $0.isCompleted }
-        case .smart(.calendar): r = tasks.filter { $0.addToCalendar && $0.start != nil && (withDone || !$0.isCompleted) }
-        case .list(let id): r = tasks.filter { $0.listID == id && (withDone || !$0.isCompleted) }
-        case .tag(let tag): r = tasks.filter { $0.tags.contains(tag) && (withDone || !$0.isCompleted) }
-        }
-        let q = search.trimmingCharacters(in: .whitespaces)
-        if applySearch, !q.isEmpty {
-            r = r.filter {
-                $0.title.localizedCaseInsensitiveContains(q) || $0.notes.localizedCaseInsensitiveContains(q)
-                    || $0.tags.contains { $0.localizedCaseInsensitiveContains(q) }
-            }
-        }
-        return sort(r, for: item)
-    }
-
-    private func sort(_ r: [TaskItem], for item: SidebarItem) -> [TaskItem] {
-        switch item {
-        case .smart(.completed):
-            return r.sorted { ($0.completedAt ?? .distantPast) > ($1.completedAt ?? .distantPast) }
-        case .smart(.today), .smart(.scheduled), .smart(.calendar):
-            return r.sorted {
-                if $0.isCompleted != $1.isCompleted { return !$0.isCompleted }
-                let a = $0.start ?? .distantFuture, b = $1.start ?? .distantFuture
-                if a != b {
-                    // Kokopäivän tehtävät ennen kellonajallisia samana päivänä
-                    if Calendar.current.isDate(a, inSameDayAs: b), $0.hasTime != $1.hasTime { return !$0.hasTime }
-                    return a < b
-                }
-                return $0.sortKey < $1.sortKey
-            }
-        default:
-            return r.sorted {
-                if $0.isCompleted != $1.isCompleted { return !$0.isCompleted }
-                return $0.sortKey < $1.sortKey
-            }
-        }
+        TaskQuery.items(item, in: tasks, includeCompleted: includeCompleted ?? showCompleted,
+                        search: applySearch ? search : "")
     }
 
     func count(_ item: SidebarItem) -> Int { items(for: item, includeCompleted: item == .smart(.completed), applySearch: false).count }
@@ -260,28 +212,11 @@ final class Store: ObservableObject {
     }
 
     func toggleComplete(_ id: UUID) {
-        guard var t = task(id) else { return }
-        if !t.isCompleted, t.repeatRule != .never, let s = t.start, let next = t.repeatRule.next(after: s) {
-            // Toistuva: arkistoidaan valmis kopio ja siirretään alkuperäinen seuraavaan kertaan.
-            var done = t
-            done.id = UUID()
-            done.isCompleted = true
-            done.completedAt = Date()
-            done.repeatRule = .never
-            done.addToCalendar = false
-            done.calendarEventID = nil
-            done.subtasks = done.subtasks.map { var x = $0; x.done = true; return x }
-            tasks.append(done)
-            let shift = next.timeIntervalSince(s)
-            t.start = next
-            t.end = t.end?.addingTimeInterval(shift)
-            t.subtasks = t.subtasks.map { var x = $0; x.done = false; return x }
-            update(t, syncDelay: 0.1)
-            return
-        }
-        t.isCompleted.toggle()
-        t.completedAt = t.isCompleted ? Date() : nil
-        update(t, syncDelay: 0.1)
+        var all = tasks
+        TaskOps.toggleComplete(id, in: &all)
+        // Toistuvan muistutuksen arkistoitu kopio lisätään loppuun.
+        if all.count > tasks.count { tasks.append(contentsOf: all[tasks.count...]) }
+        if let t = all.first(where: { $0.id == id }) { update(t, syncDelay: 0.1) }
     }
 
     func delete(_ id: UUID) {

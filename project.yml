@@ -23,6 +23,12 @@ targets:
     sources:
       - path: Sources/Memoran        # jaettu koodi (Mac-kohtaiset osat #if os(macOS))
       - path: Sources/MemoraniOS     # iOS-käynnistys + kuvake
+    dependencies:
+      - target: MemoranWidget
+    entitlements:
+      path: Resources/Memoran.entitlements
+      properties:
+        com.apple.security.application-groups: [group.fi.retromuistio.app]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: fi.retromuistio.app
@@ -44,6 +50,9 @@ targets:
         UILaunchScreen:
           UIColorName: ""
         UIUserInterfaceStyle: Dark
+        CFBundleURLTypes:                 # widgetin linkit: memoran://open?list=…
+          - CFBundleURLName: fi.retromuistio.app
+            CFBundleURLSchemes: [memoran]
         UIApplicationSupportsIndirectInputEvents: true
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
@@ -54,3 +63,33 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+
+  # Kotinäytön widget: valittu lista (+ Tänään isommissa), ruksiminen suoraan widgetistä.
+  MemoranWidget:
+    type: app-extension
+    platform: iOS
+    configFiles:
+      Debug: Local.xcconfig
+      Release: Local.xcconfig
+    sources:
+      - path: Sources/MemoranWidget
+      - path: Sources/Memoran/Models.swift   # yhteinen malli, ilme ja tallennus
+      - path: Sources/Memoran/Theme.swift
+      - path: Sources/Memoran/Shared.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fi.retromuistio.app.widget
+        PRODUCT_NAME: MemoranWidget
+        TARGETED_DEVICE_FAMILY: "1,2"
+    entitlements:
+      path: Resources/MemoranWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.fi.retromuistio.app]
+    info:
+      path: Resources/Widget-Info.plist
+      properties:
+        CFBundleDisplayName: Memoran
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension

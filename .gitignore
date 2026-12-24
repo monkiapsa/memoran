@@ -5,6 +5,8 @@ build/
 # Generoidaan project.yml:stä (xcodegen generate)
 MemoraniOS.xcodeproj/
 Resources/iOS-Info.plist
+Resources/Widget-Info.plist
+Resources/*.entitlements
 
 # Paikalliset asetukset
 Local.xcconfig
