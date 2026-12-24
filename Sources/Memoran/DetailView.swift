@@ -6,6 +6,17 @@ struct DetailView: View {
     @State private var newSubtask = ""
     @State private var tagText = ""
     @FocusState private var titleFocused: Bool
+    /// iOS: olemassa oleva muistutus avautuu ensin luettavana; Muokkaa-nappi vaihtaa muokkaustilaan.
+    /// Mac: aina muokattavana (kuten ennenkin).
+    @State private var editing = Self.editsInline
+    /// Uusi muistutus avattiin suoraan muokattavaksi → Valmis sulkee tiedot.
+    @State private var isNewTask = false
+
+    #if os(iOS)
+    private static let editsInline = false
+    #else
+    private static let editsInline = true
+    #endif
 
     private var task: Binding<TaskItem> {
         Binding(
@@ -30,13 +41,14 @@ struct DetailView: View {
                 Pinstripes().frame(height: 11)
                 Text("Tiedot").font(Retro.title(12)).foregroundStyle(Retro.ink)
                 Pinstripes().frame(height: 11)
-                // Muutokset tallentuvat heti, joten "Valmis" (ei ✕, joka voisi tarkoittaa "hylkää").
-                Button("Valmis") {
-                    commitTags()
-                    store.selectedTaskID = nil
+                if !editing {
+                    Button("Muokkaa") { withAnimation(.easeOut(duration: 0.15)) { editing = true } }
+                        .buttonStyle(RetroButtonStyle())
                 }
-                .buttonStyle(RetroButtonStyle())
-                .help("Valmis – muutokset on jo tallennettu")
+                // Muutokset tallentuvat heti, joten "Valmis" (ei ✕, joka voisi tarkoittaa "hylkää").
+                Button("Valmis") { done() }
+                    .buttonStyle(RetroButtonStyle())
+                    .help("Valmis – muutokset on jo tallennettu")
             }
             .padding(.horizontal, 10)
             .frame(height: 30 * Retro.scale)
@@ -44,6 +56,173 @@ struct DetailView: View {
             .overlay(alignment: .bottom) { Rectangle().fill(Retro.line).frame(height: 1) }
 
             ScrollView {
+                if editing { editor(t) } else { summary(t) }
+            }
+        }
+        .background(Retro.paper)
+        .tint(Retro.ink)
+        .onDisappear { commitTags() }   // esim. iPhonen alalehti suljettu pyyhkäisemällä
+        .onAppear {
+            tagText = t.tags.joined(separator: ", ")
+            #if os(iOS)
+            // Uusi muistutus (Uusi-nappi) tai nimetön: suoraan muokattavaksi, kursori nimeen.
+            if store.focusNewTaskID == taskID || t.title.isEmpty {
+                let focus = store.focusNewTaskID == taskID
+                store.focusNewTaskID = nil
+                editing = true
+                isNewTask = true
+                if focus { DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { titleFocused = true } }
+            }
+            #endif
+        }
+        .onChange(of: taskID) { _, _ in
+            tagText = (store.task(taskID)?.tags ?? []).joined(separator: ", ")
+            newSubtask = ""
+            editing = Self.editsInline
+            isNewTask = false
+        }
+    }
+
+    private func done() {
+        commitTags()
+        if editing && !Self.editsInline && !isNewTask {
+            withAnimation(.easeOut(duration: 0.15)) { editing = false }   // takaisin yhteenvetoon
+        } else {
+            store.selectedTaskID = nil
+        }
+    }
+
+    // MARK: - Yhteenveto (luku-tila)
+
+    private func summary(_ t: TaskItem) -> some View {
+        let color = store.color(for: t)
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 10) {
+                TaskCheckbox(done: t.isCompleted, color: color, size: 20) { store.toggleComplete(taskID) }
+                    .padding(.top, 3)
+                VStack(alignment: .leading, spacing: 5) {
+                    HStack(alignment: .firstTextBaseline, spacing: 5) {
+                        if t.priority != .none {
+                            Text(t.priority.marks).font(Retro.title(17)).foregroundStyle(Retro.alarm)
+                        }
+                        Text(t.title.isEmpty ? "Nimetön" : t.title)
+                            .font(Retro.title(17))
+                            .strikethrough(t.isCompleted)
+                            .foregroundStyle(t.isCompleted ? Retro.faded : Retro.ink)
+                            .textSelection(.enabled)
+                    }
+                    if let l = store.list(t.listID) {
+                        Text(l.name)
+                            .font(Retro.mono(10))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, 6).padding(.vertical, 1)
+                            .background(Capsule().fill(l.color.opacity(0.85)))
+                    }
+                }
+                Spacer(minLength: 0)
+                if t.flagged {
+                    Image(systemName: "flag.fill").foregroundStyle(Retro.listColors[3]).padding(.top, 4)
+                }
+            }
+
+            if let range = Fmt.range(t) {
+                VStack(alignment: .leading, spacing: 7) {
+                    infoLine(t.hasTime ? "clock" : "calendar", range
+                             + ((t.hasTime && t.end != nil) ? "  (\(Fmt.duration(t.end!.timeIntervalSince(t.start!))))" : ""),
+                             color: t.isOverdue ? Retro.alarm : Retro.ink)
+                    if t.alert != .none { infoLine("bell.fill", t.alert.label) }
+                    if t.repeatRule != .never { infoLine("repeat", t.repeatRule.label) }
+                    if t.addToCalendar {
+                        HStack {
+                            infoLine(t.calendarEventID != nil ? "calendar.badge.checkmark" : "calendar.badge.exclamationmark",
+                                     t.calendarEventID != nil ? "Kalenterissa \"\(store.calendar.targetCalendarTitle)\"" : "Odottaa kalenterin käyttöoikeutta",
+                                     color: t.calendarEventID != nil ? Retro.listColors[2] : Retro.listColors[3])
+                            Spacer()
+                            if t.calendarEventID != nil {
+                                Button("Avaa") { store.calendar.openCalendarApp(at: t.start) }
+                                    .buttonStyle(RetroButtonStyle())
+                            }
+                        }
+                    }
+                }
+                .padding(10)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 8).fill(Retro.panel))
+            }
+
+            if !t.notes.isEmpty {
+                Text(Fmt.linked(t.notes))
+                    .font(Retro.body(13))
+                    .foregroundStyle(Retro.ink)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if let u = t.link {
+                Link(destination: u) {
+                    HStack(spacing: 5) {
+                        Image(systemName: "link")
+                        Text(t.url.trimmingCharacters(in: .whitespaces)).lineLimit(1).truncationMode(.middle)
+                    }
+                    .font(Retro.mono(11))
+                }
+                .foregroundStyle(Retro.listColors[0])
+            }
+            if !t.tags.isEmpty {
+                Text(t.tags.map { "#" + $0 }.joined(separator: "  "))
+                    .font(Retro.mono(11))
+                    .foregroundStyle(Retro.listColors[7])
+            }
+
+            if !t.subtasks.isEmpty {
+                VStack(alignment: .leading, spacing: 7) {
+                    Text("ALATEHTÄVÄT \(t.subtasks.filter(\.done).count)/\(t.subtasks.count)")
+                        .font(.system(size: 10 * Retro.scale, weight: .semibold))
+                        .foregroundStyle(Retro.faded)
+                    ForEach(t.subtasks) { sub in
+                        HStack(spacing: 8) {
+                            TaskCheckbox(done: sub.done, color: color, size: 13) {
+                                var x = t
+                                if let i = x.subtasks.firstIndex(where: { $0.id == sub.id }) { x.subtasks[i].done.toggle() }
+                                store.update(x)
+                            }
+                            Text(sub.title)
+                                .font(Retro.body(12))
+                                .strikethrough(sub.done)
+                                .foregroundStyle(sub.done ? Retro.faded : Retro.ink)
+                        }
+                    }
+                }
+            }
+
+            if Fmt.range(t) == nil && t.notes.isEmpty && t.link == nil && t.tags.isEmpty && t.subtasks.isEmpty {
+                Text("Ei aikaa tai lisätietoja. Lisää ne Muokkaa-napista.")
+                    .font(Retro.body(11))
+                    .foregroundStyle(Retro.faded)
+            }
+
+            Text(t.isCompleted && t.completedAt != nil
+                 ? "Valmis \(Fmt.day(t.completedAt!)) \(Fmt.time(t.completedAt!)) · luotu \(Fmt.day(t.createdAt))"
+                 : "Luotu \(Fmt.day(t.createdAt)) \(Fmt.time(t.createdAt))")
+                .font(Retro.mono(9))
+                .foregroundStyle(Retro.faded)
+                .padding(.top, 4)
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func infoLine(_ symbol: String, _ text: String, color: Color = Retro.ink) -> some View {
+        HStack(spacing: 7) {
+            Image(systemName: symbol).frame(width: 18 * Retro.scale)
+            Text(text)
+        }
+        .font(Retro.body(12))
+        .foregroundStyle(color)
+    }
+
+    // MARK: - Muokkaus
+
+    private func editor(_ t: TaskItem) -> some View {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .top, spacing: 10) {
                         TaskCheckbox(done: t.isCompleted, color: store.color(for: t), size: 20) { store.toggleComplete(taskID) }
@@ -91,25 +270,6 @@ struct DetailView: View {
                     .padding(.top, 6)
                 }
                 .padding(14)
-            }
-        }
-        .background(Retro.paper)
-        .tint(Retro.ink)
-        .onDisappear { commitTags() }   // esim. iPhonen alalehti suljettu pyyhkäisemällä
-        .onAppear {
-            tagText = t.tags.joined(separator: ", ")
-            #if os(iOS)
-            // Uusi muistutus (Uusi-nappi): kursori suoraan nimeen.
-            if store.focusNewTaskID == taskID {
-                store.focusNewTaskID = nil
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { titleFocused = true }
-            }
-            #endif
-        }
-        .onChange(of: taskID) { _, _ in
-            tagText = (store.task(taskID)?.tags ?? []).joined(separator: ", ")
-            newSubtask = ""
-        }
     }
 
     // MARK: - Ajankohta
