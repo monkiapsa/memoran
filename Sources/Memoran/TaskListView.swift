@@ -169,23 +169,38 @@ struct TaskListView: View {
                 Image(systemName: "plus.square.fill")
                     .foregroundStyle(store.currentColor)
                     .font(.system(size: 16))
-                TextField("Uusi muistutus – paina Enter", text: $newTitle)
+                TextField("Uusi muistutus", text: $newTitle)
                     .textFieldStyle(.plain)
                     .font(Retro.body(13))
                     .focused($addFocused)
-                    .onSubmit {
-                        let t = newTitle.trimmingCharacters(in: .whitespaces)
-                        guard !t.isEmpty else { return }
-                        store.addTask(title: t)
-                        newTitle = ""
-                        addFocused = true
-                    }
+                    .submitLabel(.send)
+                    .onSubmit { submitNew() }
+                // Lähetysnappi kuten Viesteissä: toimii myös kun näppäimistössä ei ole Enteriä (esim. emojit).
+                let canSend = !newTitle.trimmingCharacters(in: .whitespaces).isEmpty
+                Button { submitNew() } label: {
+                    Image(systemName: "arrow.up.circle.fill")
+                        .font(.system(size: 22 * Retro.scale))
+                        .foregroundStyle(canSend ? store.currentColor : Retro.faded.opacity(0.5))
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .disabled(!canSend)
+                .help("Lisää muistutus (Enter)")
+                .animation(.easeOut(duration: 0.12), value: canSend)
             }
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .background(Retro.panel)
             .overlay(alignment: .top) { Rectangle().fill(Retro.line).frame(height: 1) }
         }
+    }
+
+    private func submitNew() {
+        let t = newTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        store.addTask(title: t)
+        newTitle = ""
+        addFocused = true      // näppäimistö jää auki seuraavaa varten
     }
 }
 
