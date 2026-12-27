@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Asentaa (tai poistaa) macOS:n ajastuksen, joka ajaa renew-ios.sh:n 4 tunnin välein.
+# Asentaa (tai poistaa) macOS:n ajastuksen, joka ajaa renew-ios.sh:n 8 tunnin välein.
 #   ./install-renew-agent.sh            → asenna / päivitä
 #   ./install-renew-agent.sh --remove   → poista
 set -e
@@ -27,7 +27,7 @@ cat > "$PLIST" <<PLIST
         <string>/bin/zsh</string>
         <string>$PWD/renew-ios.sh</string>
     </array>
-    <key>StartInterval</key><integer>14400</integer>
+    <key>StartInterval</key><integer>28800</integer>
     <key>RunAtLoad</key><true/>
     <key>StandardOutPath</key><string>$LOG</string>
     <key>StandardErrorPath</key><string>$LOG</string>
@@ -37,4 +37,4 @@ cat > "$PLIST" <<PLIST
 PLIST
 plutil -lint "$PLIST" >/dev/null
 launchctl bootstrap "gui/$UID" "$PLIST"
-echo "Ajastus asennettu: tarkistus 4 tunnin välein, loki $LOG"
+echo "Ajastus asennettu: tarkistus 8 tunnin välein, loki $LOG"

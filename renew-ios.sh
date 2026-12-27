@@ -1,6 +1,6 @@
 #!/bin/zsh
 # Uusii Memoranin iPhone/iPad-asennukset ennen kuin ilmaisen kehittäjätilin 7 päivän profiili vanhenee.
-# Ajetaan launchd:llä muutaman tunnin välein (ks. install-renew-agent.sh); tekee jotain vain kun
+# Ajetaan launchd:llä 8 tunnin välein (ks. install-renew-agent.sh); tekee jotain vain kun
 # jonkin laitteen asennus vanhenee alle RENEW_HOURS tunnissa. Laitteet: Local.devices (yksi UDID/rivi).
 #   ./renew-ios.sh           → tarkista ja uusi tarvittaessa
 #   ./renew-ios.sh --force   → uusi heti kaikki laitteet
