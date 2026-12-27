@@ -2,6 +2,7 @@
 # Kääntää Memoranin iPhonelle/iPadille ja asentaa sen kytkettyyn laitteeseen.
 #   ./build-ios.sh            → ensimmäinen kaapelilla/Wi-Fillä kytketty laite
 #   ./build-ios.sh <UDID>     → tietty laite (xcrun devicectl list devices)
+#   NO_LAUNCH=1 ./build-ios.sh <UDID>  → asenna käynnistämättä (automaattinen uusinta)
 set -e
 cd "$(dirname "$0")"
 if [[ ! -f Local.xcconfig ]]; then
@@ -19,6 +20,10 @@ xcodebuild -project MemoraniOS.xcodeproj -scheme Memoran -configuration Release 
   -destination "id=$DEVICE" -derivedDataPath build/ios -allowProvisioningUpdates -quiet build
 APP=build/ios/Build/Products/Release-iphoneos/Memoran.app
 xcrun devicectl device install app --device "$DEVICE" "$APP" >/dev/null
+if [[ -n "$NO_LAUNCH" ]]; then
+  echo "Asennettu."
+  exit 0
+fi
 echo "Asennettu. Käynnistetään…"
 if ! OUT=$(xcrun devicectl device process launch --device "$DEVICE" fi.retromuistio.app 2>&1); then
   if [[ "$OUT" == *Locked* ]]; then

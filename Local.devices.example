@@ -1,0 +1,3 @@
+# Kopioi tiedostoksi Local.devices ja lisää omat laitteesi.
+# Yksi UDID per rivi, perään saa kirjoittaa nimen. UDID:t: xcrun devicectl list devices
+00000000-0000000000000000  iPhone

@@ -22,7 +22,11 @@ iOS-käynnistys ja kuvake ovat kansiossa `Sources/MemoraniOS`.
 - iPhonella listat → muistutukset → tiedot alalehtenä; iPadilla sivupalkki, lista ja tiedot vierekkäin.
 - Pyyhkäisyt: oikealle = valmis / liputa, vasemmalle = poista / tiedot. Pitkä painallus = valikko.
 - Ensimmäisellä kerralla: Asetukset → Yleiset → VPN ja laitehallinta → luota kehittäjään.
-- Ilmaisella Apple ID -kehittäjätilillä asennus vanhenee 7 päivässä → aja `./build-ios.sh` uudelleen.
+- Ilmaisella Apple ID -kehittäjätilillä asennus vanhenee 7 päivässä. **Automaattinen uusinta:**
+  `cp Local.devices.example Local.devices` (lisää laitteiden UDID:t) ja `./install-renew-agent.sh`.
+  Mac tarkistaa 4 tunnin välein ja uusii asennuksen, kun se vanhenee alle 2 vrk:ssa (laitteet samassa
+  Wi-Fissä tai kaapelilla). Tila: `./renew-ios.sh --status`, loki `~/Library/Logs/Memoran-renew.log`,
+  poisto `./install-renew-agent.sh --remove`.
 - **Widget** (pieni / keskikokoinen / iso): valittu lista, isommissa lisäksi Tänään. Ympyrän napautus merkitsee
   valmiiksi, muu napautus avaa listan. Lista valitaan painamalla widgettiä pitkään → Muokkaa widgettiä.
   Widget lukee saman datan App Group -kansiosta (`group.fi.retromuistio.app`).
