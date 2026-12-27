@@ -64,15 +64,23 @@ struct SidebarView: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
 
-            Button {
-                let l = store.addList(name: "Uusi lista")
-                store.selection = .list(l.id)
-                renameText = l.name
-                renaming = l.id
-            } label: {
-                Label("Lisää lista", systemImage: "plus.square")
+            HStack(spacing: 8) {
+                Button { store.newTaskFromHome() } label: {
+                    Label("Uusi muistutus", systemImage: "plus.circle.fill")
+                }
+                .buttonStyle(RetroButtonStyle())
+                .help("Uusi muistutus valittuun tai ensimmäiseen omaan listaan")
+                Spacer(minLength: 0)
+                Button {
+                    let l = store.addList(name: "Uusi lista")
+                    store.selection = .list(l.id)
+                    renameText = l.name
+                    renaming = l.id
+                } label: {
+                    Label("Lisää lista", systemImage: "plus.square")
+                }
+                .buttonStyle(RetroButtonStyle())
             }
-            .buttonStyle(RetroButtonStyle())
             .padding(12)
         }
         .background(Retro.panel)

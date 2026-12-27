@@ -112,7 +112,7 @@ struct IOSRootView: View {
                 }
         }
         .tint(Retro.ink)
-        .onChange(of: store.selection) { _, _ in store.selectedTaskID = nil }
+        .onChange(of: store.selection) { _, _ in store.closeDetailIfHidden() }
         .sheet(isPresented: $showSettings) {
             NavigationStack {
                 ScrollView { SettingsView() }

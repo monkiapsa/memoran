@@ -81,7 +81,7 @@ struct RootView: View {
         .ignoresSafeArea(.container, edges: .top)
         .modifier(HideSystemTitlebar())
         .animation(.easeOut(duration: 0.15), value: store.selectedTaskID)
-        .onChange(of: store.selection) { _, _ in store.selectedTaskID = nil }
+        .onChange(of: store.selection) { _, _ in store.closeDetailIfHidden() }
         .onAppear {
             if CommandLine.arguments.contains("-selectFirst") { store.selectedTaskID = store.tasks.first?.id }
         }

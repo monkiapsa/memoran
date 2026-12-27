@@ -166,6 +166,24 @@ final class Store: ObservableObject {
         focusNewTaskID = t.id
     }
 
+    /// Etusivun "Uusi muistutus": valittuun omaan listaan tai ensimmäiseen listaan (ilman päivää),
+    /// avaa listan ja uuden muistutuksen tiedot muokattavaksi.
+    func newTaskFromHome() {
+        let target: SidebarItem
+        if case .list = selection { target = selection }
+        else { target = .list(lists.first?.id ?? addList(name: "Muistutukset").id) }
+        select(target)
+        newTaskAndEdit()
+    }
+
+    /// Listan vaihtuessa suljetaan tiedot, jos avoin muistutus ei kuulu uuteen listaan.
+    func closeDetailIfHidden() {
+        guard let id = selectedTaskID else { return }
+        if !items(for: selection, includeCompleted: true, applySearch: false).contains(where: { $0.id == id }) {
+            selectedTaskID = nil
+        }
+    }
+
     /// Valitsee listan sivupalkista; iPhonella siirrytään samalla listanäkymään.
     func select(_ item: SidebarItem) {
         selection = item
